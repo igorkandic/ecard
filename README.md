@@ -165,3 +165,7 @@ ecard-kaiji/
 
 - Rooms are held in memory and are cleaned up automatically when both players leave or a player abandons the match. For a public deployment with many concurrent rooms you may later add Redis or a shared store, but it isn't required to get started.
 - A player who drops their connection mid-game has a 60-second grace window to rejoin (refresh the page and it auto-reconnects via the saved session).
+
+## Credits
+
+Built with the help of **DeepSeek** (AI coding assistant) — game design and logic, multiplayer architecture, Google sign-in, leaderboard, and match history.
