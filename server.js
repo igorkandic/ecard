@@ -3,13 +3,166 @@ import { createServer } from "http";
 import { Server } from "socket.io";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
-import { readFileSync } from "fs";
-import { randomUUID } from "crypto";
+import { readFileSync, writeFileSync, existsSync } from "fs";
+import { randomUUID, createHmac, timingSafeEqual } from "crypto";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
 // Sub-path the app is served under (e.g. "/ecard" when behind nginx at /ecard). "" for root.
 const BASE = process.env.BASE_PATH || "";
+
+const SESSION_SECRET = process.env.SESSION_SECRET || "dev-insecure-secret";
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
+const GOOGLE_AUTHORIZE = "https://accounts.google.com/o/oauth2/v2/auth";
+const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
+const GOOGLE_USERINFO = "https://www.googleapis.com/oauth2/v3/userinfo";
+
+/* ------------------------------------------------------------------ */
+/* Persistent store (JSON file — simple, no native deps)                */
+/* ------------------------------------------------------------------ */
+const DATA_FILE = join(__dirname, "data.json");
+let store = { users: {}, matches: [] };
+if (existsSync(DATA_FILE)) {
+  try {
+    const parsed = JSON.parse(readFileSync(DATA_FILE, "utf8"));
+    store.users = parsed.users || {};
+    store.matches = parsed.matches || [];
+  } catch {}
+}
+function saveStore() {
+  writeFileSync(DATA_FILE, JSON.stringify(store));
+}
+
+function upsertUser(profile) {
+  const existing = store.users[profile.sub];
+  const u = existing || {
+    id: profile.sub,
+    name: profile.name || "Player",
+    email: profile.email || "",
+    avatar: profile.picture || "",
+    wins: 0,
+    losses: 0,
+  };
+  u.name = profile.name || u.name;
+  u.email = profile.email || u.email;
+  u.avatar = profile.picture || u.avatar;
+  store.users[profile.sub] = u;
+  saveStore();
+  return u;
+}
+
+// Record a finished match. Ranked only if BOTH participants are logged-in humans.
+// Matches with no logged-in players aren't recorded at all.
+function recordMatch(players) {
+  const humans = players.filter((p) => p.userId && !p.isBot);
+  if (humans.length === 0) return;
+  const ranked = humans.length === 2 && players.length === 2 && !players.some((p) => p.isBot);
+  const match = {
+    id: randomUUID(),
+    time: Date.now(),
+    ranked,
+    players: players.map((p) => ({
+      id: p.userId || null,
+      name: p.name,
+      isBot: !!p.isBot,
+      score: p.chips,
+      won: p.won,
+    })),
+  };
+  store.matches.push(match);
+  if (store.matches.length > 2000) store.matches = store.matches.slice(-2000);
+  if (ranked) {
+    for (const p of players) {
+      const u = store.users[p.userId];
+      if (!u) continue;
+      if (p.won) u.wins = (u.wins || 0) + 1;
+      else u.losses = (u.losses || 0) + 1;
+    }
+  }
+  saveStore();
+}
+
+function historyFor(userId) {
+  return store.matches
+    .filter((m) => m.players.some((p) => p.id === userId))
+    .map((m) => ({
+      id: m.id,
+      time: m.time,
+      ranked: m.ranked,
+      won: (m.players.find((p) => p.id === userId) || {}).won,
+      score: (m.players.find((p) => p.id === userId) || {}).score,
+      opponents: m.players.filter((p) => p.id !== userId).map((p) => p.name),
+    }))
+    .reverse();
+}
+
+function leaderboard() {
+  return Object.values(store.users)
+    .filter((u) => (u.wins || 0) + (u.losses || 0) > 0)
+    .map((u) => {
+      const wins = u.wins || 0;
+      const losses = u.losses || 0;
+      return {
+        id: u.id,
+        name: u.name,
+        avatar: u.avatar,
+        wins,
+        losses,
+        ratio: losses > 0 ? +(wins / losses).toFixed(2) : wins,
+        games: wins + losses,
+      };
+    })
+    .sort((a, b) => b.ratio - a.ratio || b.wins - a.wins || a.games - b.games);
+}
+
+/* ------------------------------------------------------------------ */
+/* Signed session cookie                                               */
+/* ------------------------------------------------------------------ */
+const COOKIE_NAME = "ecard_session";
+function signToken(payload) {
+  const data = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const sig = createHmac("sha256", SESSION_SECRET).update(data).digest("base64url");
+  return `${data}.${sig}`;
+}
+function verifyToken(token) {
+  if (!token) return null;
+  const i = token.lastIndexOf(".");
+  if (i < 0) return null;
+  const data = token.slice(0, i);
+  const sig = token.slice(i + 1);
+  const expected = createHmac("sha256", SESSION_SECRET).update(data).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try { return JSON.parse(Buffer.from(data, "base64url").toString()); } catch { return null; }
+}
+function parseCookies(cookieHeader) {
+  const out = {};
+  for (const part of (cookieHeader || "").split(";")) {
+    const eq = part.indexOf("=");
+    if (eq >= 0) out[part.slice(0, eq).trim()] = decodeURIComponent(part.slice(eq + 1).trim());
+  }
+  return out;
+}
+function sessionUser(req) {
+  const payload = verifyToken(parseCookies(req.headers.cookie)[COOKIE_NAME]);
+  if (!payload || !payload.sub) return null;
+  return store.users[payload.sub] || null;
+}
+function socketUser(socket) {
+  const payload = verifyToken(parseCookies(socket.handshake.headers.cookie)[COOKIE_NAME]);
+  if (!payload || !payload.sub) return null;
+  return store.users[payload.sub] || null;
+}
+function setSessionCookie(res, req, payload) {
+  const secure = (req.headers["x-forwarded-proto"] || req.protocol) === "https";
+  res.setHeader("Set-Cookie",
+    `${COOKIE_NAME}=${signToken(payload)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 24 * 3600}${secure ? "; Secure" : ""}`);
+}
+function clearSessionCookie(res) {
+  res.setHeader("Set-Cookie", `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+}
 
 const app = express();
 const httpServer = createServer(app);
@@ -29,6 +182,73 @@ function serveIndex(_req, res) {
 app.use(BASE || "/", express.static(join(__dirname, "public"), { index: false }));
 app.get(BASE + "/", serveIndex);
 app.get(BASE + "/health", (_req, res) => res.json({ ok: true, rooms: rooms.size }));
+
+/* Auth + leaderboard + history (registered before the /:code catch-all). */
+function absoluteUrl(req, path) {
+  const proto = req.headers["x-forwarded-proto"] || req.protocol;
+  const host = req.headers["x-forwarded-host"] || req.headers.host;
+  return `${proto}://${host}${path}`;
+}
+
+app.get(BASE + "/auth/google", (req, res) => {
+  if (!GOOGLE_CLIENT_ID) return res.status(503).send("Google login is not configured.");
+  const url = new URL(GOOGLE_AUTHORIZE);
+  url.searchParams.set("client_id", GOOGLE_CLIENT_ID);
+  url.searchParams.set("redirect_uri", absoluteUrl(req, BASE + "/auth/google/callback"));
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", "openid email profile");
+  url.searchParams.set("prompt", "select_account");
+  res.redirect(url.toString());
+});
+
+app.get(BASE + "/auth/google/callback", async (req, res) => {
+  const code = req.query.code;
+  if (!code) return res.status(400).send("Missing code.");
+  try {
+    const tokRes = await fetch(GOOGLE_TOKEN, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: GOOGLE_CLIENT_ID,
+        client_secret: GOOGLE_CLIENT_SECRET,
+        redirect_uri: absoluteUrl(req, BASE + "/auth/google/callback"),
+        grant_type: "authorization_code",
+      }),
+    });
+    const tok = await tokRes.json();
+    if (!tok.access_token) throw new Error(tok.error_description || tok.error || "token exchange failed");
+    const profRes = await fetch(GOOGLE_USERINFO, { headers: { Authorization: `Bearer ${tok.access_token}` } });
+    const profile = await profRes.json();
+    if (!profile.sub) throw new Error("no user id in profile");
+    const user = upsertUser(profile);
+    setSessionCookie(res, req, { sub: user.id });
+    res.redirect(BASE + "/");
+  } catch (err) {
+    res.status(500).send("Login failed: " + (err.message || err));
+  }
+});
+
+app.get(BASE + "/auth/me", (req, res) => {
+  const user = sessionUser(req);
+  if (!user) return res.json({ user: null });
+  res.json({ user: { id: user.id, name: user.name, avatar: user.avatar, email: user.email } });
+});
+
+app.get(BASE + "/auth/logout", (_req, res) => {
+  clearSessionCookie(res);
+  res.redirect(BASE + "/");
+});
+
+app.get(BASE + "/leaderboard", (_req, res) => {
+  res.json({ leaderboard: leaderboard() });
+});
+
+app.get(BASE + "/history", (req, res) => {
+  const user = sessionUser(req);
+  if (!user) return res.status(401).json({ error: "Not logged in" });
+  res.json({ history: historyFor(user.id) });
+});
 
 // Join-by-link: visiting /CODE serves the app so the client can auto-join.
 app.get(BASE + "/:code", (req, res) => {
@@ -112,11 +332,13 @@ function resolveRound(empCard, slaveCard) {
 /** @type {Map<string, object>} code -> room */
 const rooms = new Map();
 
-function makePlayer(socket, name) {
+function makePlayer(socket, name, user) {
   return {
     id: randomUUID(),
     socketId: socket.id,
-    name: name.trim().slice(0, 16) || "Player",
+    userId: user ? user.id : null,
+    name: user ? (user.name || "Player").slice(0, 24) : (name.trim().slice(0, 16) || "Player"),
+    avatar: user ? user.avatar : null,
     role: null,
     connected: true,
     ready: false,
@@ -194,6 +416,8 @@ function publicPlayer(p, isSelf) {
   const base = {
     id: p.id,
     name: p.name,
+    loggedIn: !!p.userId,
+    avatar: p.avatar || null,
     role: p.role,
     connected: p.connected,
     ready: p.ready,
@@ -490,6 +714,8 @@ function finishMatch(room, winnerRole) {
   room.status = "finished";
   room.winnerRole = winnerRole;
   clearTimers(room);
+  // Record the match for history/leaderboard (ranked only if both are logged-in humans).
+  recordMatch(room.players.map((p) => ({ ...p, won: p.role === winnerRole })));
   emitState(room);
 }
 
@@ -534,7 +760,7 @@ io.on("connection", (socket) => {
     let code = genCode();
     while (rooms.has(code)) code = genCode();
 
-    const player = makePlayer(socket, name);
+    const player = makePlayer(socket, name, socketUser(socket));
     const room = makeRoom(code, player);
 
     if (bot) {
@@ -556,7 +782,7 @@ io.on("connection", (socket) => {
     if (!room) return emitError(socket, "Room not found.");
     if (room.players.length >= 2) return emitError(socket, "Room is full.");
     if (roomHasBot(room)) return emitError(socket, "This is a single-player bot room.");
-    const player = makePlayer(socket, name);
+    const player = makePlayer(socket, name, socketUser(socket));
     room.players.push(player);
     socket.roomRef = { code: room.code, playerId: player.id };
     emitState(room);

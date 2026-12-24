@@ -46,6 +46,20 @@
           <div class="legend-note">Emperor beats Citizen · Citizen beats Slave · Slave alone can slay the Emperor</div>
         </div>
 
+        <div class="menu-actions">
+          <button id="btn-leaderboard" class="btn btn-ghost btn-sm">LEADERBOARD</button>
+          <button id="btn-history" class="btn btn-ghost btn-sm hidden">MY HISTORY</button>
+        </div>
+
+        <div class="auth-bar" id="auth-bar">
+          <button id="btn-google-login" class="btn btn-ghost btn-sm">SIGN IN WITH GOOGLE</button>
+          <div id="user-chip" class="user-chip hidden">
+            <img id="user-avatar" class="user-avatar" alt="" />
+            <span id="user-name" class="user-name"></span>
+            <button id="btn-logout" class="btn btn-ghost btn-sm">LOGOUT</button>
+          </div>
+        </div>
+
         <form id="menu-form" class="menu-form" autocomplete="off">
           <label class="field">
             <span>Your name</span>
@@ -218,6 +232,25 @@
         <div class="wager-sub" id="wager-sub">Winner takes the pot · a draw returns your wager</div>
         <div class="wager-options" id="wager-options"></div>
         <button id="btn-wager-confirm" class="btn btn-lock btn-lg">CONFIRM WAGER</button>
+      </div>
+    </div>
+
+    <!-- ============ LEADERBOARD ============ -->
+    <div id="leaderboard-overlay" class="overlay hidden">
+      <div class="board-box">
+        <div class="board-kicker">LEADERBOARD</div>
+        <div class="board-title">W/L RATIO</div>
+        <div class="board-list" id="leaderboard-list"></div>
+        <button id="btn-leaderboard-close" class="btn btn-ghost">CLOSE</button>
+      </div>
+    </div>
+
+    <!-- ============ MATCH HISTORY ============ -->
+    <div id="history-overlay" class="overlay hidden">
+      <div class="board-box">
+        <div class="board-kicker">MATCH HISTORY</div>
+        <div class="board-list" id="history-list"></div>
+        <button id="btn-history-close" class="btn btn-ghost">CLOSE</button>
       </div>
     </div>
 

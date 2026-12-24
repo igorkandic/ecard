@@ -5,6 +5,9 @@ node_modules/
 .env
 .env.*
 
+# Runtime data
+data.json
+
 # Logs
 *.log
 npm-debug.log*

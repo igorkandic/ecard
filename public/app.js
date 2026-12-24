@@ -66,6 +66,71 @@ function toast(msg) {
   t._timer = setTimeout(() => t.classList.add("hidden"), 2400);
 }
 
+/* ---------- Auth, leaderboard, match history ---------- */
+let currentUser = null;
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+async function loadAuth() {
+  try {
+    const res = await fetch(BASE + "/auth/me");
+    currentUser = (await res.json()).user;
+  } catch { currentUser = null; }
+  renderAuthBar();
+}
+function renderAuthBar() {
+  const loggedIn = !!currentUser;
+  $("btn-google-login").classList.toggle("hidden", loggedIn);
+  $("user-chip").classList.toggle("hidden", !loggedIn);
+  $("btn-history").classList.toggle("hidden", !loggedIn);
+  if (loggedIn) {
+    $("user-name").textContent = currentUser.name;
+    $("user-avatar").src = currentUser.avatar || "";
+  }
+}
+$("btn-google-login").addEventListener("click", () => { location.href = BASE + "/auth/google"; });
+$("btn-logout").addEventListener("click", () => { location.href = BASE + "/auth/logout"; });
+
+function showBoard(id) { $(id).classList.remove("hidden"); }
+function hideBoard(id) { $(id).classList.add("hidden"); }
+
+$("btn-leaderboard").addEventListener("click", async () => {
+  showBoard("leaderboard-overlay");
+  $("leaderboard-list").innerHTML = '<div class="board-empty">Loading…</div>';
+  try {
+    const data = await (await fetch(BASE + "/leaderboard")).json();
+    const list = data.leaderboard || [];
+    if (!list.length) { $("leaderboard-list").innerHTML = '<div class="board-empty">No ranked games yet.</div>'; return; }
+    $("leaderboard-list").innerHTML = list.map((u, i) => `
+      <div class="board-row">
+        <span class="board-rank">${i + 1}</span>
+        ${u.avatar ? `<img class="board-avatar" src="${escapeHtml(u.avatar)}" alt="">` : '<span class="board-avatar"></span>'}
+        <span class="board-name">${escapeHtml(u.name)}</span>
+        <span class="board-sub">${u.wins}W · ${u.losses}L</span>
+        <span class="board-metric">${u.ratio}</span>
+      </div>`).join("");
+  } catch { $("leaderboard-list").innerHTML = '<div class="board-empty">Failed to load.</div>'; }
+});
+$("btn-leaderboard-close").addEventListener("click", () => hideBoard("leaderboard-overlay"));
+
+$("btn-history").addEventListener("click", async () => {
+  showBoard("history-overlay");
+  $("history-list").innerHTML = '<div class="board-empty">Loading…</div>';
+  try {
+    const data = await (await fetch(BASE + "/history")).json();
+    const list = data.history || [];
+    if (!list.length) { $("history-list").innerHTML = '<div class="board-empty">No matches yet.</div>'; return; }
+    $("history-list").innerHTML = list.map((m) => `
+      <div class="board-row">
+        <span class="history-result ${m.won ? "win" : "loss"}">${m.won ? "WIN" : "LOSS"}</span>
+        <span class="board-name">vs ${escapeHtml(m.opponents.join(", ") || "?")}</span>
+        <span class="board-sub">${m.score} pts</span>
+        ${m.ranked ? '<span class="ranked-badge">RANKED</span>' : ''}
+      </div>`).join("");
+  } catch { $("history-list").innerHTML = '<div class="board-empty">Failed to load.</div>'; }
+});
+$("btn-history-close").addEventListener("click", () => hideBoard("history-overlay"));
+
 function nameFromLS() {
   try { return localStorage.getItem("ecard_name") || ""; } catch { return ""; }
 }
@@ -1103,3 +1168,5 @@ if (urlCode) {
     $("name-input").focus();
   }
 }
+
+loadAuth();

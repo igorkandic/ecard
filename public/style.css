@@ -493,6 +493,35 @@ input:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(214,31,44,0.1
   to { opacity: 1; transform: none; }
 }
 
+/* Auth bar + menu actions */
+.menu-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: -8px; }
+.auth-bar { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 38px; }
+.user-chip { display: flex; align-items: center; gap: 8px; }
+.user-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line); object-fit: cover; }
+.user-name { font-weight: 700; font-size: 14px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Leaderboard / history overlay */
+.board-box {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 22px 18px; width: 100%; max-width: 440px; max-height: 80vh;
+  display: flex; flex-direction: column; gap: 12px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.6); animation: pop 0.3s ease both;
+}
+.board-kicker { font-size: 12px; letter-spacing: 0.3em; color: var(--muted); text-transform: uppercase; text-align: center; }
+.board-title { font-family: var(--font-display); font-size: 30px; text-align: center; color: var(--gold); }
+.board-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
+.board-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.board-rank { font-family: var(--font-display); font-size: 18px; color: var(--muted); width: 26px; text-align: center; flex: 0 0 auto; }
+.board-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--panel); flex: 0 0 auto; object-fit: cover; }
+.board-name { flex: 1; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-metric { font-family: var(--font-display); font-size: 18px; color: var(--gold); }
+.board-sub { font-size: 11px; color: var(--muted); text-align: right; white-space: nowrap; }
+.board-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 0; }
+.history-result { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.history-result.win { color: #5fd08a; }
+.history-result.loss { color: #ff4d5e; }
+.ranked-badge { font-size: 10px; letter-spacing: 0.08em; color: var(--gold); border: 1px solid rgba(233,178,74,0.4); border-radius: 6px; padding: 1px 5px; white-space: nowrap; }
+
 /* Large desktop: fill the screen with bigger cards */
 @media (min-width: 1280px) {
   .card { width: 120px; height: 168px; border-radius: 16px; }
