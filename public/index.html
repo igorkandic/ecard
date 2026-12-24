@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>E-Card — Kaiji</title>
+  <link rel="icon" href="__BASE__/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="__BASE__/style.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <div id="app">
+
+    <!-- ============ MENU ============ -->
+    <section id="screen-menu" class="screen active">
+      <div class="menu-wrap">
+        <header class="logo">
+          <div class="logo-jp">皇帝 × 奴隷</div>
+          <h1 class="logo-title">E·CARD</h1>
+          <p class="logo-sub">The Emperor, the Slave &amp; the Citizen</p>
+        </header>
+
+        <div class="card-legend">
+          <div class="legend-card emperor">
+            <img class="legend-img" src="__BASE__/cards/emperor.jpg" alt="Emperor" onerror="this.style.display='none';this.parentElement.classList.add('no-image')">
+            <div class="legend-face"><span class="lc-kanji">帝</span><span class="lc-word">皇帝</span></div>
+          </div>
+          <div class="legend-arrow">&gt;</div>
+          <div class="legend-card citizen">
+            <img class="legend-img" src="__BASE__/cards/citizen.jpg" alt="Citizen" onerror="this.style.display='none';this.parentElement.classList.add('no-image')">
+            <div class="legend-face"><span class="lc-kanji">民</span><span class="lc-word">市民</span></div>
+          </div>
+          <div class="legend-arrow">&gt;</div>
+          <div class="legend-card slave">
+            <img class="legend-img" src="__BASE__/cards/slave.jpg" alt="Slave" onerror="this.style.display='none';this.parentElement.classList.add('no-image')">
+            <div class="legend-face"><span class="lc-kanji">奴</span><span class="lc-word">奴隷</span></div>
+          </div>
+          <div class="legend-arrow">&gt;</div>
+          <div class="legend-card emperor">
+            <img class="legend-img" src="__BASE__/cards/emperor.jpg" alt="Emperor" onerror="this.style.display='none';this.parentElement.classList.add('no-image')">
+            <div class="legend-face"><span class="lc-kanji">帝</span><span class="lc-word">皇帝</span></div>
+          </div>
+          <div class="legend-note">Emperor beats Citizen · Citizen beats Slave · Slave alone can slay the Emperor</div>
+        </div>
+
+        <form id="menu-form" class="menu-form" autocomplete="off">
+          <label class="field">
+            <span>Your name</span>
+            <input id="name-input" type="text" maxlength="16" placeholder="Kaiji" value="" />
+          </label>
+          <button type="button" id="btn-create" class="btn btn-primary">CREATE ROOM</button>
+          <button type="button" id="btn-bot" class="btn btn-ghost">PLAY VS BOT</button>
+          <div class="divider"><span>or join a friend</span></div>
+          <div class="join-row">
+            <input id="code-input" type="text" maxlength="5" placeholder="ROOM CODE" class="code-input" autocapitalize="characters" spellcheck="false" />
+            <button type="button" id="btn-join" class="btn btn-ghost">JOIN</button>
+          </div>
+        </form>
+        <p id="menu-info" class="hint-text"></p>
+        <p id="menu-error" class="error-text"></p>
+      </div>
+    </section>
+
+    <!-- ============ LOBBY ============ -->
+    <section id="screen-lobby" class="screen">
+      <div class="lobby-wrap">
+        <div class="lobby-top">
+          <button id="btn-lobby-leave" class="btn btn-ghost btn-sm">← BACK</button>
+        </div>
+        <div class="lobby-code">
+          <span class="lobby-code-label">ROOM CODE</span>
+          <div class="lobby-code-value" id="lobby-code">—————</div>
+          <span class="lobby-code-hint">Click the code to copy it</span>
+          <button id="btn-share" class="btn btn-ghost btn-sm">SHARE</button>
+        </div>
+
+        <div class="players-row">
+          <div class="player-slot" id="slot-0">
+            <div class="slot-badge" id="slot0-role">—</div>
+            <div class="slot-name" id="slot0-name">Waiting…</div>
+            <div class="slot-status" id="slot0-status">—</div>
+          </div>
+          <div class="vs">VS</div>
+          <div class="player-slot" id="slot-1">
+            <div class="slot-badge" id="slot1-role">—</div>
+            <div class="slot-name" id="slot1-name">Waiting…</div>
+            <div class="slot-status" id="slot1-status">—</div>
+          </div>
+        </div>
+
+        <div id="lobby-controls">
+          <p class="coin-note">Side is decided by a coin flip when the match starts.</p>
+          <button id="btn-ready" class="btn btn-primary btn-lg">READY</button>
+        </div>
+        <p id="lobby-hint" class="hint-text">Waiting for a second player…</p>
+        <div class="rules-note">
+          <strong>How it works</strong>
+          <span>A coin flip picks your starting side — you play 6 rounds as Emperor and 6 as Slave (sides swap every 3 rounds).</span>
+          <span>Start at 0 points · Emperor wins +1× their wager, Slave wins +5× their wager · a draw keeps the round going until an Emperor/Slave is played. Most points after 12 rounds wins.</span>
+        </div>
+        <p id="lobby-error" class="error-text"></p>
+      </div>
+    </section>
+
+    <!-- ============ GAME ============ -->
+    <section id="screen-game" class="screen">
+      <div class="game-wrap">
+
+        <div class="topbar">
+          <button id="btn-leave" class="btn btn-ghost btn-sm">← LEAVE</button>
+          <div class="round-big">
+            <span class="round-big-num" id="round-num">1</span><span class="round-big-total" id="round-total">/ 10</span>
+          </div>
+          <span class="overtime-pill hidden" id="overtime-pill">OVERTIME</span>
+        </div>
+
+        <div class="table-col">
+
+          <!-- Opponent -->
+          <div class="player-box opponent" id="opponent-panel">
+            <div class="player-info">
+              <span class="role-badge" id="opp-role-badge">—</span>
+              <span class="player-name" id="opp-name">Opponent</span>
+              <span class="status-chip" id="opp-status-chip"></span>
+            </div>
+            <div class="player-stats">
+              <span class="stat pts"><span class="chip-ico">◈</span><span id="opp-chips">0</span> pts</span>
+              <span class="stat wager" id="opp-bet-line">—</span>
+            </div>
+            <div class="hand hand-backs" id="opponent-hand"></div>
+            <div class="wager-flash" id="opp-wager-flash"></div>
+          </div>
+
+          <!-- Table (drop zone) -->
+          <div class="reveal-zone" id="reveal-zone">
+            <div class="reveal-cards">
+              <div class="reveal-slot" id="reveal-emp"></div>
+              <div class="reveal-slot" id="reveal-slv"></div>
+            </div>
+            <div class="reveal-caption" id="reveal-caption"></div>
+            <div class="drop-hint" id="drop-hint">DROP CARD TO PLAY</div>
+          </div>
+
+          <!-- Your side -->
+          <div class="player-box you" id="you-panel">
+            <div class="player-info">
+              <span class="role-badge" id="you-role-badge">—</span>
+              <span class="player-name" id="you-name">You</span>
+              <span class="status-chip" id="you-status-chip">—</span>
+            </div>
+            <div class="player-stats">
+              <span class="stat pts"><span class="chip-ico">◈</span><span id="you-chips">0</span> pts</span>
+              <span class="stat wager" id="you-wager-line">—</span>
+            </div>
+            <div class="your-hand" id="your-hand"></div>
+            <div class="wager-flash" id="you-wager-flash"></div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============ RESULT BANNER ============ -->
+    <div id="result-overlay" class="result-banner hidden">
+      <div class="result-banner-box">
+        <div class="result-kicker" id="result-kicker"></div>
+        <div class="result-title" id="result-title"></div>
+        <div class="result-text" id="result-text"></div>
+      </div>
+    </div>
+
+    <!-- ============ MATCH OVER ============ -->
+    <div id="matchover-overlay" class="overlay hidden">
+      <div class="matchover-box">
+        <div class="matchover-kicker">MATCH OVER</div>
+        <div class="matchover-title" id="matchover-title"></div>
+        <div class="matchover-text" id="matchover-text"></div>
+        <div class="matchover-actions">
+          <button id="btn-rematch" class="btn btn-primary">REMATCH</button>
+          <button id="btn-exit" class="btn btn-ghost">EXIT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ LEAVE CONFIRM ============ -->
+    <div id="leave-overlay" class="overlay hidden">
+      <div class="matchover-box">
+        <div class="matchover-kicker">LEAVE</div>
+        <div class="matchover-title" style="color: var(--red);">ABANDON MATCH?</div>
+        <div class="matchover-text">Your opponent will take the win and you'll return to the menu.</div>
+        <div class="matchover-actions">
+          <button id="btn-leave-cancel" class="btn btn-ghost">STAY</button>
+          <button id="btn-leave-confirm" class="btn btn-primary">LEAVE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ COIN FLIP INTRO ============ -->
+    <div id="coin-overlay" class="overlay coin-overlay hidden">
+      <div class="coin-box">
+        <div class="coin-kicker">COIN FLIP</div>
+        <div class="coin-stage">
+          <div class="coin" id="coin">帝</div>
+        </div>
+        <div class="coin-result" id="coin-result"></div>
+      </div>
+    </div>
+
+    <!-- ============ WAGER MODAL ============ -->
+    <div id="wager-overlay" class="overlay hidden">
+      <div class="wager-box">
+        <div class="wager-kicker" id="wager-kicker">ROUND 1</div>
+        <div class="wager-title" id="wager-title">PLACE YOUR WAGER</div>
+        <div class="wager-sub" id="wager-sub">Winner takes the pot · a draw returns your wager</div>
+        <div class="wager-options" id="wager-options"></div>
+        <button id="btn-wager-confirm" class="btn btn-lock btn-lg">CONFIRM WAGER</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script>window.ECARD_BASE = "__BASE__";</script>
+  <script src="__BASE__/socket.io/socket.io.js"></script>
+  <script src="__BASE__/app.js"></script>
+</body>
+</html>
