@@ -51,11 +51,17 @@ const screens = {
   menu: $("screen-menu"),
   lobby: $("screen-lobby"),
   game: $("screen-game"),
+  leaderboard: $("screen-leaderboard"),
+  history: $("screen-history"),
 };
+let activeScreen = "menu";
 function showScreen(name) {
   Object.values(screens).forEach((s) => s.classList.remove("active"));
   screens[name].classList.add("active");
+  activeScreen = name;
   if (name === "menu") hideGameOverlays();
+  // Keep the auth corner off the game screen (it overlaps the topbar).
+  $("auth-corner").classList.toggle("hidden", name === "game");
 }
 
 function toast(msg) {
@@ -68,6 +74,7 @@ function toast(msg) {
 
 /* ---------- Auth, leaderboard, match history ---------- */
 let currentUser = null;
+let boardReturnTo = "menu";
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -82,7 +89,7 @@ function renderAuthBar() {
   const loggedIn = !!currentUser;
   $("btn-google-login").classList.toggle("hidden", loggedIn);
   $("user-chip").classList.toggle("hidden", !loggedIn);
-  $("btn-history").classList.toggle("hidden", !loggedIn);
+  $("user-dropdown").classList.add("hidden");
   if (loggedIn) {
     $("user-name").textContent = currentUser.name;
     $("user-avatar").src = currentUser.avatar || "";
@@ -91,11 +98,28 @@ function renderAuthBar() {
 $("btn-google-login").addEventListener("click", () => { location.href = BASE + "/auth/google"; });
 $("btn-logout").addEventListener("click", () => { location.href = BASE + "/auth/logout"; });
 
-function showBoard(id) { $(id).classList.remove("hidden"); }
-function hideBoard(id) { $(id).classList.add("hidden"); }
+// Profile chip -> dropdown (My History / Logout)
+$("user-chip-btn").addEventListener("click", () => {
+  $("user-dropdown").classList.toggle("hidden");
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#user-chip")) $("user-dropdown").classList.add("hidden");
+});
 
-$("btn-leaderboard").addEventListener("click", async () => {
-  showBoard("leaderboard-overlay");
+// Leaderboard page (opened from the lobby)
+$("btn-leaderboard").addEventListener("click", openLeaderboard);
+$("btn-leaderboard-back").addEventListener("click", () => showScreen(boardReturnTo));
+
+// History page (opened from the profile dropdown)
+$("btn-history").addEventListener("click", () => {
+  $("user-dropdown").classList.add("hidden");
+  openHistory();
+});
+$("btn-history-back").addEventListener("click", () => showScreen(boardReturnTo));
+
+async function openLeaderboard() {
+  boardReturnTo = activeScreen;
+  showScreen("leaderboard");
   $("leaderboard-list").innerHTML = '<div class="board-empty">Loading…</div>';
   try {
     const data = await (await fetch(BASE + "/leaderboard")).json();
@@ -110,11 +134,11 @@ $("btn-leaderboard").addEventListener("click", async () => {
         <span class="board-metric">${u.ratio}</span>
       </div>`).join("");
   } catch { $("leaderboard-list").innerHTML = '<div class="board-empty">Failed to load.</div>'; }
-});
-$("btn-leaderboard-close").addEventListener("click", () => hideBoard("leaderboard-overlay"));
+}
 
-$("btn-history").addEventListener("click", async () => {
-  showBoard("history-overlay");
+async function openHistory() {
+  boardReturnTo = activeScreen;
+  showScreen("history");
   $("history-list").innerHTML = '<div class="board-empty">Loading…</div>';
   try {
     const data = await (await fetch(BASE + "/history")).json();
@@ -128,8 +152,7 @@ $("btn-history").addEventListener("click", async () => {
         ${m.ranked ? '<span class="ranked-badge">RANKED</span>' : ''}
       </div>`).join("");
   } catch { $("history-list").innerHTML = '<div class="board-empty">Failed to load.</div>'; }
-});
-$("btn-history-close").addEventListener("click", () => hideBoard("history-overlay"));
+}
 
 function nameFromLS() {
   try { return localStorage.getItem("ecard_name") || ""; } catch { return ""; }

@@ -14,6 +14,22 @@
   <div class="bg-glow"></div>
   <div id="app">
 
+    <!-- Top-right auth corner -->
+    <div class="auth-corner" id="auth-corner">
+      <button id="btn-google-login" class="btn btn-ghost btn-sm">SIGN IN WITH GOOGLE</button>
+      <div id="user-chip" class="user-chip hidden">
+        <button class="user-chip-btn" id="user-chip-btn">
+          <img id="user-avatar" class="user-avatar" alt="" />
+          <span id="user-name" class="user-name"></span>
+          <span class="user-caret">▾</span>
+        </button>
+        <div class="user-dropdown hidden" id="user-dropdown">
+          <button id="btn-history" class="dropdown-item">MY HISTORY</button>
+          <button id="btn-logout" class="dropdown-item">LOGOUT</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ============ MENU ============ -->
     <section id="screen-menu" class="screen active">
       <div class="menu-wrap">
@@ -46,20 +62,6 @@
           <div class="legend-note">Emperor beats Citizen · Citizen beats Slave · Slave alone can slay the Emperor</div>
         </div>
 
-        <div class="menu-actions">
-          <button id="btn-leaderboard" class="btn btn-ghost btn-sm">LEADERBOARD</button>
-          <button id="btn-history" class="btn btn-ghost btn-sm hidden">MY HISTORY</button>
-        </div>
-
-        <div class="auth-bar" id="auth-bar">
-          <button id="btn-google-login" class="btn btn-ghost btn-sm">SIGN IN WITH GOOGLE</button>
-          <div id="user-chip" class="user-chip hidden">
-            <img id="user-avatar" class="user-avatar" alt="" />
-            <span id="user-name" class="user-name"></span>
-            <button id="btn-logout" class="btn btn-ghost btn-sm">LOGOUT</button>
-          </div>
-        </div>
-
         <form id="menu-form" class="menu-form" autocomplete="off">
           <label class="field">
             <span>Your name</span>
@@ -88,7 +90,10 @@
           <span class="lobby-code-label">ROOM CODE</span>
           <div class="lobby-code-value" id="lobby-code">—————</div>
           <span class="lobby-code-hint">Click the code to copy it</span>
-          <button id="btn-share" class="btn btn-ghost btn-sm">SHARE</button>
+          <div class="lobby-code-actions">
+            <button id="btn-share" class="btn btn-ghost btn-sm">SHARE</button>
+            <button id="btn-leaderboard" class="btn btn-ghost btn-sm">LEADERBOARD</button>
+          </div>
         </div>
 
         <div class="players-row">
@@ -178,6 +183,29 @@
       </div>
     </section>
 
+    <!-- ============ LEADERBOARD PAGE ============ -->
+    <section id="screen-leaderboard" class="screen">
+      <div class="board-page">
+        <div class="board-page-head">
+          <button id="btn-leaderboard-back" class="btn btn-ghost btn-sm">← BACK</button>
+          <h2 class="board-title">LEADERBOARD</h2>
+          <span class="board-sub-head">W/L RATIO</span>
+        </div>
+        <div class="board-list" id="leaderboard-list"></div>
+      </div>
+    </section>
+
+    <!-- ============ HISTORY PAGE ============ -->
+    <section id="screen-history" class="screen">
+      <div class="board-page">
+        <div class="board-page-head">
+          <button id="btn-history-back" class="btn btn-ghost btn-sm">← BACK</button>
+          <h2 class="board-title">MATCH HISTORY</h2>
+        </div>
+        <div class="board-list" id="history-list"></div>
+      </div>
+    </section>
+
     <!-- ============ RESULT BANNER ============ -->
     <div id="result-overlay" class="result-banner hidden">
       <div class="result-banner-box">
@@ -232,25 +260,6 @@
         <div class="wager-sub" id="wager-sub">Winner takes the pot · a draw returns your wager</div>
         <div class="wager-options" id="wager-options"></div>
         <button id="btn-wager-confirm" class="btn btn-lock btn-lg">CONFIRM WAGER</button>
-      </div>
-    </div>
-
-    <!-- ============ LEADERBOARD ============ -->
-    <div id="leaderboard-overlay" class="overlay hidden">
-      <div class="board-box">
-        <div class="board-kicker">LEADERBOARD</div>
-        <div class="board-title">W/L RATIO</div>
-        <div class="board-list" id="leaderboard-list"></div>
-        <button id="btn-leaderboard-close" class="btn btn-ghost">CLOSE</button>
-      </div>
-    </div>
-
-    <!-- ============ MATCH HISTORY ============ -->
-    <div id="history-overlay" class="overlay hidden">
-      <div class="board-box">
-        <div class="board-kicker">MATCH HISTORY</div>
-        <div class="board-list" id="history-list"></div>
-        <button id="btn-history-close" class="btn btn-ghost">CLOSE</button>
       </div>
     </div>
 
