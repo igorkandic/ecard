@@ -2,7 +2,7 @@
 
 A real-time, multiplayer browser version of **E-Card** (Eカード) from *Kaiji* — the psychological duel between the **Emperor** (皇帝), the **Citizens** (市民), and the **Slave** (奴隷).
 
-Built with **Node.js + Express + Socket.IO** (single process, no database — rooms live in memory).
+Built with **Node.js + Express + Socket.IO** (single process; rooms live in memory, accounts/leaderboard in a `data.json` file).
 
 ---
 
@@ -41,6 +41,35 @@ Open **http://localhost:3000**.
 - **Solo:** click **PLAY VS BOT**.
 - Your name is saved in the browser and remembered on your next visit.
 - Change the port with `PORT=8080 npm start` (Linux/macOS) or `$env:PORT=8080; npm start` (PowerShell).
+
+---
+
+## Accounts, leaderboard & match history
+
+Optional **Sign in with Google** plus a public leaderboard and private match history. It works without them (guests can still play), but to enable it you set three environment variables:
+
+| Variable | Purpose |
+|----------|---------|
+| `GOOGLE_CLIENT_ID` | OAuth client ID from Google Cloud Console |
+| `GOOGLE_CLIENT_SECRET` | OAuth client secret |
+| `SESSION_SECRET` | Any long random string for signing session cookies |
+
+Google setup (only needed once):
+
+1. In Google Cloud Console, create an **OAuth consent screen** (External) and add the `openid`, `email`, `profile` scopes.
+2. Create an **OAuth client ID** of type *Web application* with these **redirect URIs**:
+   - `https://yourdomain.com/ecard/auth/google/callback` (or without `/ecard` if you run at the root)
+   - `http://localhost:3000/auth/google/callback` (for local dev)
+3. Put the client ID + secret into the server environment and restart.
+
+### How recording works
+
+- A match is **recorded to a player's history** only if that player is logged in.
+- A match is **ranked** (counts toward the leaderboard) only when **both** players are logged-in humans — games vs a bot or an anonymous guest never touch the leaderboard.
+- The **leaderboard** (`GET /ecard/leaderboard`) is public and ranks by **W/L ratio** (wins ÷ losses).
+- **Match history** (`GET /ecard/history`) requires a session and lists your own matches with W/L, score, opponent, and a RANKED badge.
+
+Other endpoints: `GET /ecard/auth/me`, `GET /ecard/auth/logout`.
 
 ---
 
